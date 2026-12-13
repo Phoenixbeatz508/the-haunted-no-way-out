@@ -39,6 +39,8 @@ class GameUI {
     this.inventoryModal = document.getElementById('inventory-modal');
     this.journalModal = document.getElementById('journal-modal');
     this.pauseModal = document.getElementById('pause-modal');
+    this.howtoModal = document.getElementById('howto-modal');
+    this._howtoReturnToPause = false;
 
     this.objectiveText = document.getElementById('objective-text');
     this.actLabel = document.getElementById('act-label');
@@ -111,7 +113,8 @@ class GameUI {
       !this.breakerModal.classList.contains('hidden') ||
       !this.inventoryModal.classList.contains('hidden') ||
       !this.journalModal.classList.contains('hidden') ||
-      !this.pauseModal.classList.contains('hidden')
+      !this.pauseModal.classList.contains('hidden') ||
+      !this.howtoModal.classList.contains('hidden')
     );
   }
 
@@ -438,6 +441,23 @@ class GameUI {
     if (this.onModalStateChange) this.onModalStateChange(true);
   }
 
+  openHowTo(fromPause = false) {
+    this._howtoReturnToPause = fromPause;
+    if (fromPause) this.pauseModal.classList.add('hidden');
+    this.howtoModal.classList.remove('hidden');
+    if (this.onModalStateChange) this.onModalStateChange(true);
+  }
+
+  closeHowTo(relock = true) {
+    this.howtoModal.classList.add('hidden');
+    if (this._howtoReturnToPause) {
+      this._howtoReturnToPause = false;
+      this.pauseModal.classList.remove('hidden');
+      return;
+    }
+    if (this.onModalStateChange) this.onModalStateChange(false, relock);
+  }
+
   closeAllModals(relock = false) {
     this.noteModal.classList.add('hidden');
     this.safeModal.classList.add('hidden');
@@ -445,6 +465,8 @@ class GameUI {
     this.inventoryModal.classList.add('hidden');
     this.journalModal.classList.add('hidden');
     this.pauseModal.classList.add('hidden');
+    this.howtoModal.classList.add('hidden');
+    this._howtoReturnToPause = false;
     if (this.onModalStateChange) this.onModalStateChange(false, relock);
   }
 
@@ -899,6 +921,15 @@ class HauntedGame {
     }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
+      // Allow closing How To Play cleanly from Title Screen too!
+      if (!this.ui.howtoModal.classList.contains('hidden')) {
+        if (e.code === 'Escape' || e.code === 'KeyH') {
+          e.preventDefault();
+          this.ui.closeHowTo(this.state === 'MODAL');
+        }
+        return;
+      }
+
       if (this.state === 'TITLE' || this.state === 'WAKEUP' || this.state === 'DEAD') return;
 
       if (!this.ui.safeModal.classList.contains('hidden')) {
@@ -949,6 +980,9 @@ class HauntedGame {
         } else if ((e.code === 'KeyJ' || e.code === 'Tab') && !e.repeat) {
           e.preventDefault();
           this.ui.openJournal(this.puzzle);
+        } else if (e.code === 'KeyH' && !e.repeat) {
+          e.preventDefault();
+          this.ui.openHowTo(false);
         } else if (e.code === 'Escape' && !e.repeat) {
           this.ui.openPause();
         } else if (e.code.startsWith('Digit') && !e.repeat) {
@@ -959,6 +993,11 @@ class HauntedGame {
     });
 
     // Modal & Menu Buttons
+    document.getElementById('btn-title-howto').addEventListener('click', () => this.ui.openHowTo(false));
+    document.getElementById('btn-pause-howto').addEventListener('click', () => this.ui.openHowTo(true));
+    document.getElementById('btn-close-howto').addEventListener('click', () => {
+      this.ui.closeHowTo(this.state === 'MODAL');
+    });
     document.getElementById('btn-close-note').addEventListener('click', () => this.ui.closeAllModals(true));
     document.getElementById('btn-close-inventory').addEventListener('click', () => this.ui.closeAllModals(true));
     document.getElementById('btn-close-journal').addEventListener('click', () => this.ui.closeAllModals(true));

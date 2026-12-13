@@ -1347,3 +1347,55 @@ html, body {
 #complete-epilogue {
   white-space: pre-line;
 }
+
+/* How To Play Modal (floats cleanly above both Title Screen and Pause Menu) */
+#howto-modal {
+  z-index: 50;
+}
+
+.howto-card {
+  width: min(780px, 94vw);
+  max-height: 86vh;
+}
+
+.howto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 14px;
+}
+
+.howto-section {
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--brass);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.howto-section h3 {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--brass);
+  margin-bottom: 8px;
+}
+
+.howto-section ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.howto-section li {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #c4bba9;
+}
+
+.howto-section li b {
+  color: #f3e6cc;
+}
+
+.pause-actions {
+  flex-wrap: wrap;
+}
