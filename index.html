@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE HAUNTED: No Way Out</title>
+  <meta name="description" content="A first-person 3D paranormal survival horror game set inside the haunted corridors and subterranean tunnels of Blackwood Manor." />
+  <meta property="og:title" content="THE HAUNTED: No Way Out" />
+  <meta property="og:description" content="Wake up locked inside Blackwood Manor. Solve puzzles, survive stalking entities, manage sanity and battery, and unlock 3 endings." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23090a0d'/%3E%3Ccircle cx='32' cy='28' r='16' fill='none' stroke='%23b7924f' stroke-width='3'/%3E%3Ccircle cx='26' cy='26' r='2.8' fill='%23d62d2d'/%3E%3Ccircle cx='38' cy='26' r='2.8' fill='%23d62d2d'/%3E%3Cpath d='M25 37 Q32 33 39 37' stroke='%23d8ccb6' stroke-width='2.5' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 3D WebGL Canvas Mount -->
+  <div id="game-container"></div>
+
+  <!-- Cinematic Post-Process Overlays -->
+  <canvas id="grain-overlay"></canvas>
+  <div id="vignette-overlay"></div>
+  <div id="sanity-overlay"></div>
+  <div id="frost-overlay"></div>
+  <div id="chromatic-overlay"></div>
+  <div id="fear-vignette"></div>
+  <div id="glitch-overlay"></div>
+  <div id="hiding-overlay" class="hidden">
+    <div class="slat slat-left"></div>
+    <div class="slat slat-right"></div>
+    <div class="hiding-banner">
+      <div id="hiding-spot-name">HIDDEN IN SHADOW</div>
+      <div id="hiding-breath-tip"><b>[E]</b> Exit &bull; Hold <b>[SPACE]</b> to Hold Breath</div>
+    </div>
+  </div>
+  <div id="eyelid-top" class="eyelid"></div>
+  <div id="eyelid-bottom" class="eyelid"></div>
+
+  <!-- Live In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div id="objective-box">
+      <div class="obj-top-row">
+        <span id="act-label" class="obj-label">ACT I &mdash; AWAKENING IN THE DARK</span>
+        <span id="room-tag" class="room-tag">WEST GUEST ROOM</span>
+      </div>
+      <div id="objective-text">Search the dark bedroom for a light source and a way out.</div>
+    </div>
+
+    <div id="fps-counter" class="hidden">60 FPS &bull; 16.7ms</div>
+
+    <div id="room-banner" class="hidden"></div>
+    <div id="toast-container"></div>
+
+    <div id="detection-indicator" class="hidden">
+      <div class="det-row">
+        <span class="det-eye">&#128065;</span>
+        <span id="det-label">SENSING</span>
+      </div>
+      <div class="det-bar-bg">
+        <div id="det-bar-fill"></div>
+      </div>
+    </div>
+
+    <div id="reticle">
+      <div id="reticle-dot"></div>
+      <div id="interact-prompt"></div>
+    </div>
+
+    <div id="hud-bottom-left">
+      <div id="stealth-badge" class="hidden">HIDDEN IN SHADOW</div>
+      <div id="status-pills">
+        <span id="pill-posture" class="status-pill">STANDING</span>
+        <span id="pill-light" class="status-pill">FLASHLIGHT: NONE</span>
+        <span id="pill-safelight" class="status-pill safe-light hidden">&#9728; WARM LIGHT</span>
+      </div>
+      <div id="survival-meters">
+        <div class="meter-row">
+          <span class="meter-lbl">SANITY <small id="sanity-state">LUCID</small></span>
+          <div class="meter-track"><div id="sanity-bar" class="meter-fill sanity-fill"></div></div>
+          <span class="meter-extra" id="tincture-hud" title="Press [Q] to drink Calming Tincture">🧪 <b id="tincture-count">0</b> [Q]</span>
+        </div>
+        <div class="meter-row hidden" id="battery-meter-row">
+          <span class="meter-lbl">BATTERY <small id="battery-pct">100%</small></span>
+          <div class="meter-track"><div id="battery-bar" class="meter-fill battery-fill"></div></div>
+          <span class="meter-extra" id="battery-hud" title="Press [R] to reload battery">🔋 <b id="spare-bat-count">1</b> [R]</span>
+        </div>
+        <div class="meter-row hidden" id="stamina-wrap">
+          <span class="meter-lbl" id="stamina-lbl">STAMINA</span>
+          <div class="meter-track"><div id="stamina-bar" class="meter-fill stamina-fill"></div></div>
+          <span class="meter-extra" id="stamina-note"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-bottom-right">
+      <div id="inventory-bar"></div>
+      <button id="inventory-btn" class="hud-mini-btn" title="Open Inventory & Combine [I]">
+        ITEMS <span id="combine-badge" class="combine-dot hidden">!</span> [I]
+      </button>
+      <button id="journal-btn" class="hud-mini-btn" title="Open Journal [J]">
+        JOURNAL <span id="journal-count">0</span> [J]
+      </button>
+    </div>
+
+    <div id="click-to-lock" class="hidden">
+      Click anywhere to resume mouse look &bull; Press [ESC] for menu
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen" class="screen-overlay">
+    <div class="title-card">
+      <div class="eyebrow">BLACKWOOD MANOR &bull; FULL MANSION BUILD</div>
+      <h1 class="game-title">THE HAUNTED</h1>
+      <div class="game-subtitle">NO WAY OUT</div>
+      <p class="title-desc">
+        You awaken inside a locked, darkened bedroom with no memory of how you arrived.
+        Escape the room, explore the interconnected wings and subterranean tunnels of Blackwood Manor,
+        combine artifacts, restore cellar power, and shatter the curse sealing the Great Front Doors.
+      </p>
+      <div class="difficulty-picker">
+        <div class="diff-label">DIFFICULTY MODE</div>
+        <div class="diff-pills">
+          <button type="button" class="diff-btn" data-diff="story">STORY</button>
+          <button type="button" class="diff-btn active" data-diff="survival">SURVIVAL</button>
+          <button type="button" class="diff-btn" data-diff="nightmare">NIGHTMARE</button>
+        </div>
+        <div id="diff-desc" class="diff-desc">Balanced classic survival horror &mdash; tense chases, stealth hiding, and resource management.</div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary">WAKE UP</button>
+      </div>
+
+      <div id="endings-gallery" class="endings-gallery">
+        <div class="endings-head">
+          <span id="endings-count-label">ENDINGS UNLOCKED: 0 / 3</span>
+          <span id="best-time-label">BEST ESCAPE: --:--</span>
+        </div>
+        <div class="endings-badges">
+          <span class="ending-pill" id="badge-end-escape">I. THE FLESH ESCAPES</span>
+          <span class="ending-pill" id="badge-end-purged">II. THE PURGED SANCTUM</span>
+          <span class="ending-pill" id="badge-end-claimed">III. CLAIMED BY THE HOUSE</span>
+        </div>
+      </div>
+      <div class="controls-strip">
+        <span><b>WASD</b> Move</span>
+        <span><b>SHIFT</b> Sprint</span>
+        <span><b>C / CTRL</b> Crouch</span>
+        <span><b>E</b> Interact / Hide</span>
+        <span><b>SPACE</b> Hold Breath</span>
+        <span><b>F / R</b> Light / Battery</span>
+        <span><b>Q</b> Tincture (Sanity)</span>
+        <span><b>I / J</b> Items / Journal</span>
+      </div>
+      <div class="headphones-note">Headphones strongly recommended for 3D paranormal audio.</div>
+    </div>
+  </div>
+
+  <!-- Aged Parchment Note Modal -->
+  <div id="note-modal" class="modal-backdrop hidden">
+    <div class="parchment-card">
+      <div class="parchment-meta">
+        <span id="note-date"></span>
+        <span id="note-tag" class="clue-tag"></span>
+      </div>
+      <h2 id="note-title"></h2>
+      <div id="note-body"></div>
+      <div class="modal-footer">
+        <button id="btn-close-note" class="btn-secondary">PUT DOWN [E / ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brass Wall Safe Combination Modal -->
+  <div id="safe-modal" class="modal-backdrop hidden">
+    <div class="safe-card">
+      <div class="safe-plate">BLACKWOOD FOUNDRY &bull; 1889</div>
+      <h2>RECESSED BRASS SAFE</h2>
+      <p class="safe-hint">Align the three combination dials and turn the handle.</p>
+      <div class="safe-dials">
+        <div class="dial-col" data-dial="0">
+          <button class="dial-btn dial-up" type="button">&#9650;</button>
+          <div class="dial-digit" id="dial-val-0">0</div>
+          <button class="dial-btn dial-down" type="button">&#9660;</button>
+          <span class="dial-label">I</span>
+        </div>
+        <div class="dial-col" data-dial="1">
+          <button class="dial-btn dial-up" type="button">&#9650;</button>
+          <div class="dial-digit" id="dial-val-1">0</div>
+          <button class="dial-btn dial-down" type="button">&#9660;</button>
+          <span class="dial-label">II</span>
+        </div>
+        <div class="dial-col" data-dial="2">
+          <button class="dial-btn dial-up" type="button">&#9650;</button>
+          <div class="dial-digit" id="dial-val-2">0</div>
+          <button class="dial-btn dial-down" type="button">&#9660;</button>
+          <span class="dial-label">III</span>
+        </div>
+      </div>
+      <div id="safe-feedback" class="safe-feedback"></div>
+      <div class="modal-footer">
+        <button id="btn-safe-try" class="btn-primary">TURN HANDLE</button>
+        <button id="btn-safe-close" class="btn-secondary">STEP BACK [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cellar 240V Electrical Breaker Panel Modal -->
+  <div id="breaker-modal" class="modal-backdrop hidden">
+    <div class="breaker-card">
+      <div class="safe-plate">BLACKWOOD SUB-CELLAR &bull; HIGH VOLTAGE</div>
+      <h2>240V BREAKER PANEL</h2>
+      <p class="safe-hint">Insert both 15A Ceramic Fuses and toggle breaker throws to hit exactly <b>240V</b>.</p>
+
+      <div class="fuse-row">
+        <div class="fuse-slot" id="fuse-slot-1">
+          <div class="fuse-slot-label">SOCKET A (15A)</div>
+          <div class="fuse-slot-status" id="fuse-status-1">MISSING</div>
+          <button class="btn-mini" id="btn-insert-fuse-1" type="button">INSERT FUSE</button>
+        </div>
+        <div class="fuse-slot" id="fuse-slot-2">
+          <div class="fuse-slot-label">SOCKET B (15A)</div>
+          <div class="fuse-slot-status" id="fuse-status-2">MISSING</div>
+          <button class="btn-mini" id="btn-insert-fuse-2" type="button">INSERT FUSE</button>
+        </div>
+      </div>
+
+      <div class="voltage-display">
+        <div class="voltage-header">
+          <span>OUTPUT LOAD</span>
+          <span id="voltage-readout">0V / 240V</span>
+        </div>
+        <div class="voltage-bar-bg">
+          <div id="voltage-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="breaker-switches">
+        <button class="breaker-sw" data-volts="120" type="button"><span>SW 1</span><b>120V</b><small>OFF</small></button>
+        <button class="breaker-sw" data-volts="80" type="button"><span>SW 2</span><b>80V</b><small>OFF</small></button>
+        <button class="breaker-sw" data-volts="60" type="button"><span>SW 3</span><b>60V</b><small>OFF</small></button>
+        <button class="breaker-sw" data-volts="40" type="button"><span>SW 4</span><b>40V</b><small>OFF</small></button>
+      </div>
+
+      <div id="breaker-feedback" class="safe-feedback"></div>
+      <div class="modal-footer">
+        <button id="btn-breaker-engage" class="btn-primary">ENGAGE POWER</button>
+        <button id="btn-breaker-close" class="btn-secondary">STEP BACK [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Inspector & Item Combiner Modal [I] -->
+  <div id="inventory-modal" class="modal-backdrop hidden">
+    <div class="journal-card">
+      <div class="journal-header">
+        <h2>INVENTORY &amp; ARTIFACTS</h2>
+        <button id="btn-close-inventory" class="btn-secondary">CLOSE [I / ESC]</button>
+      </div>
+      <div id="inv-modal-grid" class="inv-modal-grid"></div>
+      <div id="inv-inspector" class="inv-inspector">
+        <div id="inv-inspect-icon" class="inv-inspect-icon">🎒</div>
+        <div class="inv-inspect-details">
+          <h3 id="inv-inspect-name">Select an item to inspect</h3>
+          <p id="inv-inspect-desc">Search drawers, crates, shelves, and furniture across Blackwood Manor to collect tools and relics.</p>
+          <div id="inv-combine-area" class="hidden">
+            <button id="btn-combine-items" class="btn-primary" type="button">COMBINE ARTIFACT HALVES</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal / Clues & Mansion Map Progress Modal [J] -->
+  <div id="journal-modal" class="modal-backdrop hidden">
+    <div class="journal-card">
+      <div class="journal-header">
+        <h2>INVESTIGATION JOURNAL</h2>
+        <button id="btn-close-journal" class="btn-secondary">CLOSE [J / ESC]</button>
+      </div>
+      <div id="journal-missions-list"></div>
+      <div id="journal-mansion-progress"></div>
+      <div id="journal-clues-summary"></div>
+      <div id="journal-entries"></div>
+    </div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="pause-card">
+      <h2>PAUSED</h2>
+      <div class="pause-setting">
+        <label for="sens-slider">Mouse Sensitivity</label>
+        <input id="sens-slider" type="range" min="0.8" max="4.0" step="0.1" value="2.1" />
+      </div>
+      <div class="pause-setting">
+        <label for="volume-slider">Master Volume (3D Audio)</label>
+        <input id="volume-slider" type="range" min="0" max="100" step="2" value="85" />
+      </div>
+      <div class="pause-setting">
+        <label for="quality-select">Graphics Quality</label>
+        <select id="quality-select" class="pause-select">
+          <option value="high">HIGH (Sharp Shadows &amp; Grain)</option>
+          <option value="balanced" selected>BALANCED (Recommended)</option>
+          <option value="performance">PERFORMANCE (Max FPS)</option>
+        </select>
+      </div>
+      <div class="pause-setting">
+        <label for="fps-toggle">Show Performance Monitor (FPS)</label>
+        <input id="fps-toggle" type="checkbox" />
+      </div>
+      <div class="pause-controls-grid">
+        <div><b>W A S D</b> — Move</div>
+        <div><b>SHIFT</b> — Sprint (Stamina / Loud)</div>
+        <div><b>C / CTRL</b> — Crouch (Quiet)</div>
+        <div><b>E / Click</b> — Interact / Enter Hiding</div>
+        <div><b>SPACE</b> — Hold Breath (While Hiding)</div>
+        <div><b>F / R</b> — Flashlight / Reload Battery</div>
+        <div><b>Q</b> — Drink Tincture (+Sanity)</div>
+        <div><b>I / J</b> — Inventory Combine / Journal</div>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <button id="btn-restart" class="btn-secondary">RESTART GAME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death / Caught Overlay -->
+  <div id="death-screen" class="screen-overlay hidden">
+    <div class="death-card">
+      <h1 id="death-title" class="death-title">YOU WERE CLAIMED</h1>
+      <p id="death-desc" class="death-desc">
+        The Hollow Matron heard you in the dark. Silence your steps, kill your beam,
+        and hide inside cabinets holding [SPACE] when the lamps begin to die.
+      </p>
+      <div class="title-actions">
+        <button id="btn-retry-hall" class="btn-primary">RETRY FROM CHECKPOINT</button>
+        <button id="btn-retry-full" class="btn-secondary">RESTART FROM BEDROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Multiple Endings Epilogue Overlay -->
+  <div id="complete-screen" class="screen-overlay hidden">
+    <div id="complete-card" class="title-card">
+      <div id="complete-eyebrow" class="eyebrow">ENDING I OF III &bull; THE FLESH ESCAPES</div>
+      <h1 id="complete-title" class="game-title complete-title">YOU ESCAPED BLACKWOOD MANOR</h1>
+      <p id="complete-epilogue" class="title-desc"></p>
+      <div id="complete-stats" class="complete-stats"></div>
+      <div class="title-actions">
+        <button id="btn-keep-exploring" class="btn-primary">FREE EXPLORATION MODE</button>
+        <button id="btn-play-again" class="btn-secondary">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
