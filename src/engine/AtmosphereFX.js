@@ -212,16 +212,17 @@ export class AtmosphereFX {
   }
 
   update(dt, elapsed, roomName = '') {
-    // 1. Sync glow halos to live flickering lights (reusing scratch vector)
+    // 1. Sync glow halos (position, intensity, and live paranormal color shift!) to flickering lights
     const tmpPos = this._tmpHaloPos;
     for (const h of this.lightHalos) {
       h.entry.light.getWorldPosition(tmpPos);
       h.sprite.position.copy(tmpPos);
+      h.sprite.material.color.copy(h.entry.light.color);
       const ratio = Math.max(0, h.entry.light.intensity / Math.max(0.1, h.entry.baseIntensity));
-      h.sprite.material.opacity = Math.min(0.45, ratio * 0.34);
+      h.sprite.material.opacity = Math.min(0.42, ratio * 0.30);
       const s = h.baseScale * (0.85 + ratio * 0.22);
       h.sprite.scale.set(s, s, 1);
-      h.sprite.visible = ratio > 0.02;
+      h.sprite.visible = h.entry.light.visible && ratio > 0.02;
     }
 
     // 2. Sanctum moonbeam shimmer

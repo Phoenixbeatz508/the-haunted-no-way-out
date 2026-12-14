@@ -15,6 +15,7 @@ import { StartingBedroom } from './world/StartingBedroom.js';
 import { MansionWing } from './world/MansionWing.js';
 import { UpperMansionRooms } from './world/UpperMansionRooms.js';
 import { LowerMansionRooms } from './world/LowerMansionRooms.js';
+import { ManorLights } from './world/ManorLights.js';
 import { SurvivalProps } from './world/SurvivalProps.js';
 import { GhostManager } from './paranormal/EntityAI.js';
 import { ParanormalEventEngine } from './paranormal/ParanormalEvents.js';
@@ -730,7 +731,16 @@ class HauntedGame {
       this.renderer
     );
 
-    // 5. Hiding Cabinets, Collectible Batteries, Calming Tinctures & Safe Light Zones
+    // 5. Dim Reactive Antique Light Fixtures & Wall Switches across every room
+    this.manorLights = new ManorLights(
+      this.renderer.scene,
+      this.textures,
+      this.lighting,
+      this.interactables,
+      this.ui
+    );
+
+    // 6. Hiding Cabinets, Collectible Batteries, Calming Tinctures & Safe Light Zones
     this.survivalProps = new SurvivalProps(
       this.renderer.scene,
       this.textures,
@@ -797,6 +807,15 @@ class HauntedGame {
         this.audio.playStinger(1.0);
         this.renderer.triggerGlitch(1.0);
         this.puzzle.onDarkPactSigned('madness');
+      }
+    };
+
+    // Wire player acoustic noise events (sprinting, gasps) to subtly shudder nearby manor lights too!
+    const origNoiseCb = this.player.onEmitNoise;
+    this.player.onEmitNoise = (worldPos, radius) => {
+      if (origNoiseCb) origNoiseCb(worldPos, radius);
+      if (radius >= 7.0) {
+        this.lighting.triggerLocalDisturbance(worldPos, radius * 0.65, radius >= 12 ? 0.52 : 0.34, 1.15);
       }
     };
 
@@ -1098,9 +1117,10 @@ class HauntedGame {
     }
     const target = this.player.hoveredInteractable;
     if (target && target.enabled && target.onInteract) {
-      // Loud interactions (doors, crowbar breaks) emit acoustic cues to nearby ghosts!
+      // Loud interactions (doors, crowbar breaks) emit acoustic cues to nearby ghosts & vibrate dim lights!
       if (target.id && (target.id.includes('door') || target.id.includes('crate') || target.id.includes('barricade'))) {
         this.ghosts.broadcastNoise(this.player.position.clone(), 9.5);
+        this.lighting.triggerLocalDisturbance(this.player.position, 8.5, 0.58, 1.5);
       }
       target.onInteract();
     }
@@ -1129,7 +1149,13 @@ class HauntedGame {
     this.bedroom.update(dt, this.elapsed);
     this.mansion.update(dt, this.elapsed);
     this.upperRooms.update(dt, this.elapsed);
-    this.lighting.update(dt, this.elapsed, this.player.position);
+    this.lighting.update(
+      dt,
+      this.elapsed,
+      this.player.position,
+      this.ghosts.entities,
+      this.survival.sanity
+    );
     if (this.lighting.flickerLights.length > this.atmosphere.lightHalos.length) {
       this.atmosphere.attachHalosToRegisteredLights();
     }

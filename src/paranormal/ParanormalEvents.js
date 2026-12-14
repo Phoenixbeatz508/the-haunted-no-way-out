@@ -179,11 +179,13 @@ export class ParanormalEventEngine {
       add('phantomKnocks', 2.5);
       add('crimsonHandprints', 1.8);
       add('whisperCircle', 2.2);
+      add('phantomLightSwitch', 2.6);
     } else {
       // Full mansion event pool!
       add('shadowCrossing', 3.0 + tension * 2.0);
       add('coldSpot', 2.5);
       add('rollingBlackout', 2.2 + tension * 1.8);
+      add('phantomLightSwitch', 2.8 + tension * 1.2);
       add('phantomMusicBox', 2.2);
       add('draggingChains', 2.0);
       add('wallScratching', 2.0);
@@ -236,6 +238,7 @@ export class ParanormalEventEngine {
         this.shadowMesh.position.copy(start);
         this.shadowRun = { start, end, elapsed: 0, duration: 1.15 };
         this.audio.playWhisper(center);
+        this.lighting.triggerLocalDisturbance(center, 9.5, 1.15, 2.4, '#799ec7');
         this.renderer.triggerGlitch(0.32);
         if (this.survival) this.survival.applySanityShock(5);
         break;
@@ -246,7 +249,32 @@ export class ParanormalEventEngine {
         this.atmosphere.coldSpotActive = true;
         this.atmosphere.spawnBreathPuff();
         this.audio.playColdExhale();
+        this.lighting.setColdSpot(p, 9.5);
         if (this.survival) this.survival.applySanityShock(4);
+        break;
+      }
+
+      case 'phantomLightSwitch': {
+        const map = {
+          'West Guest Room': 'bedroom',
+          'Upper Gallery': 'gallery',
+          'The Blackwood Library': 'library',
+          "Dr. Mercer's Study": 'study',
+          'Grand Foyer': 'foyer',
+          'Abandoned Dining Hall': 'dining',
+        };
+        const rId = map[roomName];
+        const sw = rId ? this.lighting.roomSwitches.get(rId) : null;
+        if (sw && sw.enabled) {
+          this.lighting.toggleRoomLights(rId, false, p);
+          this.audio.playWhisper(p.clone().addScaledVector(fwd, -1.6));
+          this.renderer.triggerGlitch(0.35);
+          if (this.survival) this.survival.applySanityShock(6);
+        } else {
+          // If room switch is already off, sputter nearby bulbs instead
+          this.lighting.triggerLocalDisturbance(p, 9.0, 1.0, 2.5);
+          this.audio.playElectricArc(p.clone().add(new THREE.Vector3(0, 2.4, 0)));
+        }
         break;
       }
 
@@ -257,6 +285,7 @@ export class ParanormalEventEngine {
         this.peekMesh.position.copy(spot);
         this.peekMesh.lookAt(p.x, spot.y + 1.5, p.z);
         this.peekApparition = { pos: spot, timer: 3.4, snapped: false };
+        this.lighting.triggerLocalDisturbance(spot, 8.5, 1.05, 3.2, '#7ba4d4');
         this.audio.playWhisper(spot);
         break;
       }
@@ -268,6 +297,7 @@ export class ParanormalEventEngine {
         this.handprintMesh.lookAt(p.x, wallPos.y, p.z);
         this.handprintMesh.visible = true;
         this.handprintTimer = 8.5;
+        this.lighting.triggerLocalDisturbance(wallPos, 7.5, 0.85, 3.5, '#c93838');
         this.audio.playWoodScratch(wallPos);
         if (this.survival) this.survival.applySanityShock(5);
         break;
@@ -280,6 +310,7 @@ export class ParanormalEventEngine {
             this.interactables.animateRotate(`port_tilt_${idx}`, port, 'x', targetTilt, 0.35);
           });
           this.audio.playCreak(0.35, 190, p.clone().addScaledVector(right, -1.5));
+          this.lighting.triggerLocalDisturbance(p, 9.0, 0.9, 2.2);
           this.renderer.triggerScreenShake(0.25);
         }
         break;
@@ -316,6 +347,7 @@ export class ParanormalEventEngine {
         const behind = p.clone().addScaledVector(fwd, -6.5);
         behind.y = this.player.floorY + 1.3;
         this.audio.playDoorSlam(behind);
+        this.lighting.triggerLocalDisturbance(behind, 11.0, 1.0, 2.4);
         this.renderer.triggerScreenShake(0.45);
         if (this.survival) this.survival.applySanityShock(6);
         break;
@@ -325,6 +357,7 @@ export class ParanormalEventEngine {
         const pos = p.clone().addScaledVector(fwd, 4.0);
         pos.y = this.player.floorY + 1.4;
         this.audio.playKnock(3, pos);
+        this.lighting.triggerLocalDisturbance(pos, 7.5, 0.7, 2.0);
         break;
       }
 
@@ -333,6 +366,7 @@ export class ParanormalEventEngine {
         const rightOutside = p.clone().addScaledVector(fwd, 0.75);
         rightOutside.y = this.player.floorY + 1.45;
         this.audio.playKnock(3, rightOutside);
+        this.lighting.triggerLocalDisturbance(rightOutside, 8.5, 1.15, 2.8);
         this.renderer.triggerScreenShake(0.5);
         this.renderer.triggerGlitch(0.4);
         if (this.survival) this.survival.applySanityShock(8);
@@ -367,6 +401,7 @@ export class ParanormalEventEngine {
       this.renderer.setFrost(0.75 * fade);
       if (this.coldSpotTimer <= 0) {
         this.atmosphere.coldSpotActive = false;
+        this.lighting.setColdSpot(null);
         this.renderer.setFrost(0);
       }
     }

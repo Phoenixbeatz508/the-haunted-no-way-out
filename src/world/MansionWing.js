@@ -409,12 +409,14 @@ export class MansionWing {
       chandPivot.add(bulb);
     }
 
-    const chandLight = new THREE.PointLight('#ff9a42', 12.0, 18, 1.4);
+    const chandLight = new THREE.PointLight('#ff9a42', 8.2, 17, 1.5);
     chandLight.position.set(0, -3.2, 0);
     chandPivot.add(chandLight);
-    this.lighting.registerFlickerLight(chandLight, 12.0, {
+    this.lighting.registerFlickerLight(chandLight, 8.2, {
       flickerSpeed: 4.5,
-      flickerDepth: 0.22,
+      flickerDepth: 0.24,
+      roomId: 'foyer',
+      kind: 'flame',
     });
 
     // ---- GREAT FRONT MANSION DOORS (East Foyer Wall X=10.5, Y=-3.6, Z=-11.6) ----
@@ -716,14 +718,15 @@ export class MansionWing {
       bulb.position.set(sx < 0 ? 0.10 : -0.10, 0.12, 0);
       mount.add(bulb);
 
-      const light = new THREE.PointLight('#ff9440', 3.4, 9.0, 1.65);
+      const light = new THREE.PointLight('#ff9440', 2.2, 8.5, 1.75);
       light.position.set(sx + (sx < 0 ? 0.24 : -0.24), sy + 0.1, sz);
       this.group.add(light);
       this.sconces.push(
-        this.lighting.registerFlickerLight(light, 3.4, {
+        this.lighting.registerFlickerLight(light, 2.2, {
           flickerSpeed: 6.5 + Math.random() * 4,
           flickerDepth: 0.30,
           bulbMesh: bulb,
+          roomId: 'gallery',
         })
       );
     }

@@ -94,11 +94,11 @@ export class LowerMansionRooms {
     this.player.addCollider({ minX: 5.15, maxX: 5.50, minZ: -7.8, maxZ: -1.1, minY: -4.2, maxY: -0.4 });
     this.player.addCollider({ minX: 12.50, maxX: 12.85, minZ: -7.8, maxZ: -1.1, minY: -4.2, maxY: -0.4 });
 
-    // Dim eerie overhead dining chandelier
-    const dLight = new THREE.PointLight('#ff9a4e', 5.0, 12.5, 1.55);
-    dLight.position.set(9.0, y0 + 3.2, -4.4);
+    // Subtle dim fill paired with the physical Dining Chandelier in ManorLights.js
+    const dLight = new THREE.PointLight('#ff9a4e', 1.6, 11.0, 1.75);
+    dLight.position.set(9.0, y0 + 2.8, -4.4);
     this.group.add(dLight);
-    this.lighting.registerFlickerLight(dLight, 5.0, { flickerSpeed: 5.4, flickerDepth: 0.25 });
+    this.lighting.registerFlickerLight(dLight, 1.6, { flickerSpeed: 5.4, flickerDepth: 0.25, roomId: 'dining' });
 
     // ---- GRAND BANQUET TABLE (X = 9.0, Z = -4.55) ----
     const table = new THREE.Group();
@@ -364,13 +364,14 @@ export class LowerMansionRooms {
       bulb.position.set(lx, ly, lz);
       this.group.add(bulb);
 
-      const light = new THREE.PointLight('#ff9336', 3.6, 9.5, 1.7);
+      const light = new THREE.PointLight('#ff9336', 2.4, 9.0, 1.75);
       light.position.set(lx, ly - 0.1, lz);
       this.group.add(light);
-      const entry = this.lighting.registerFlickerLight(light, 3.6, {
+      const entry = this.lighting.registerFlickerLight(light, 2.4, {
         flickerSpeed: 9.5 + Math.random() * 4,
         flickerDepth: 0.42,
         bulbMesh: bulb,
+        roomId: 'cellar',
       });
       this.cellarEmergencyLights.push(entry);
     }
